@@ -1,52 +1,30 @@
+import cgi # old built-in library, removed in Python 3.13
 from flask import Flask, request, jsonify
-import os
 import sys
-
 app = Flask(__name__)
-
 LINES = [(0,1,2), (3,4,5), (6,7,8), (0,3,6), (1,4,7), (2,5,8), (0,4,8), (2,4,6)]
-
-
 def find_winner(board):
-    for a, b, c in LINES:
-        if board[a] and board[a] == board[b] == board[c]:
-            return board[a]
-    if all(board):
-        return "draw"
-    return None
-
-
+for a, b, c in LINES:
+if board[a] and board[a] == board[b] == board[c]:
+return board[a]
+if all(board):
+return "draw"
+return None
 @app.route("/")
 def home():
-    version = f"{sys.version_info.major}.{sys.version_info.minor}"
-    return PAGE.replace("PY_VERSION", version)
-
-
-@app.route("/health")
-def health():
-    return jsonify({"status": "ok"})
-
-
+version = f"{sys.version_info.major}.{sys.version_info.minor}"
+return PAGE.replace("PY_VERSION", version)
 @app.route("/check", methods=["POST"])
 def check():
-    payload = request.get_json(silent=True)
-    board = payload.get("board") if payload else None
-
-    if not isinstance(board, list) or len(board) != 9:
-        return jsonify({"error": "board must be a list of 9 squares"}), 400
-    if any(square not in ("", "X", "O") for square in board):
-        return jsonify({"error": "board squares must be '', 'X', or 'O'"}), 400
-
-    result = find_winner(board)
-    if result in ("X", "O"):
-        message = f"{result} wins! 🎉"
-    elif result == "draw":
-        message = "It's a draw!"
-    else:
-        message = None
-    return jsonify({"done": result is not None, "message": message})
-
-
+board = request.json["board"]
+result = find_winner(board)
+if result in ("X", "O"):
+message = f"{result} wins! 🎉"
+elif result == "draw":
+message = "It's a draw!"
+else:
+message = None
+return jsonify({"done": result is not None, "message": message})
 PAGE = """
 <!DOCTYPE html>
 <html>
@@ -115,4 +93,4 @@ reset();
 </html>
 """
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
+app.run(port=8000)
